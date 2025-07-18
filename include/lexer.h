@@ -22,6 +22,8 @@ void skipWhiteSpace(Lexer *currentLexer);
 
 char *lexerReadAsString(Lexer* currentLexer);
 
-Token *getCurrentToken(Lexer *currentLexer);
+Token* peekCurrentToken(Lexer* currentLexer);
+
+Token *getNextToken(Lexer *currentLexer);
 
 #endif

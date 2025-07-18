@@ -4,4 +4,4 @@ float y2 = 10f;
 double z1 = 15lf;
 double z2 = 15.0lf;
 char ch = 'x';
-char *str = "hello world";
+string str = "hello world";

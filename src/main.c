@@ -1,8 +1,8 @@
 #include <stdio.h>
-#include <string.h>
 #include "fileread.h"
 #include "optflags.h"
 #include "lexer.h"
+#include "parser.h"
 
 int main(int argc, char *argv[]) {
 
@@ -21,19 +21,20 @@ int main(int argc, char *argv[]) {
 	}
 
 	Lexer *lexer = initializeLexer(file_contents);
+	ASTList list = parse_program(lexer);
 
-	Token* tokenArray[100];
+	printASTList(&list);
 
-	int idx = 0;
-	Token* currToken;
 
-	do {
-		currToken = getCurrentToken(lexer);
-		if (tk_map[currToken->type]) {
-			printf("%s:\t\t|%s|\n", tk_map[currToken->type], currToken->lexeme);
-		}
 
-	} while (currToken->type != TK_EOF);
+
+	// while(peekCurrentToken(lexer)->type != TK_EOF) {
+
+	// 	printf("%s\t\t%s\n", tk_map[peekCurrentToken(lexer)->type], peekCurrentToken(lexer)->lexeme);
+
+	// 	getNextToken(lexer);
+	// }
+
 
 	return 0;
 }

@@ -135,8 +135,24 @@ char *lexerReadAsString(Lexer *currentLexer) {
 	return string;
 }
 
+
+char *lexerPeekAsString(Lexer *currentLexer) {
+    // Save lexer state
+    size_t savedIndex = currentLexer->index;
+    char savedChar = currentLexer->ch;
+
+    // Peek by reading the string (this will advance the lexer)
+    char *peekedString = lexerReadAsString(currentLexer);
+
+    // Restore lexer state
+    currentLexer->index = savedIndex;
+    currentLexer->ch = savedChar;
+
+    return peekedString; // Return the peeked token
+}
+
 // Tokenizer
-Token *getCurrentToken(Lexer *currentLexer) {
+Token *getNextToken(Lexer *currentLexer) {
 	skipWhiteSpace(currentLexer);
 
 	switch (currentLexer->ch) {
@@ -404,6 +420,9 @@ TokenType ReservedKeywords(const char *ident) {
 	if (strcmp(ident, "char") == 0) {
 		return TK_CHAR;
 	}
+	if (strcmp(ident, "string") == 0) {
+		return TK_STRING;
+	}
 	if (strcmp(ident, "float") == 0) {
 		return TK_FLOAT;
 	}
@@ -452,4 +471,254 @@ TokenType ReservedKeywords(const char *ident) {
 
 
 	return TK_IDENTIFIER;
+}
+
+Token* peekCurrentToken(Lexer* currentLexer) {
+	skipWhiteSpace(currentLexer);
+
+	switch (currentLexer->ch) {
+
+		// Syntax Operators
+		case '{':
+			return createToken(TK_LCURLY, lexerPeekAsString(currentLexer));
+		case '}':
+			return createToken(TK_RCURLY, lexerPeekAsString(currentLexer));
+		case '[':
+			return createToken(TK_LBRACKET, lexerPeekAsString(currentLexer));
+		case ']':
+			return createToken(TK_RBRACKET, lexerPeekAsString(currentLexer));
+		case '(':
+			return createToken(TK_LPAREN, lexerPeekAsString(currentLexer));
+		case ')':
+			return createToken(TK_RPAREN, lexerPeekAsString(currentLexer));
+		case ',':
+			return createToken(TK_COMMA, lexerPeekAsString(currentLexer));
+		case '.':
+			return createToken(TK_DOT, lexerPeekAsString(currentLexer));
+		case ';':
+			return createToken(TK_SEMICOLON, lexerPeekAsString(currentLexer));
+		case ':':
+			return createToken(TK_COLON, lexerPeekAsString(currentLexer));
+
+		// Arithmetic Operators
+		case '%':
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_ASSIGNMOD, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_MODULO, lexerPeekAsString(currentLexer));
+		case '+':
+			if (peekNextChar(currentLexer) == '+') {
+				return createToken(TK_INCREMENT, lexerPeekAsString(currentLexer));
+			}
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_ASSIGNINC, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_PLUS, lexerPeekAsString(currentLexer));
+		case '-':
+			if (peekNextChar(currentLexer) == '-') {
+				return createToken(TK_DECREMENT, lexerPeekAsString(currentLexer));
+			}
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_ASSIGNDEC, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_MINUS, lexerPeekAsString(currentLexer));
+		case '*':
+			if (peekNextChar(currentLexer) == '*') {
+				return createToken(TK_EXPONENT, lexerPeekAsString(currentLexer));
+			}
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_ASSIGNMUL, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_ASTERISK, lexerPeekAsString(currentLexer));
+		case '/':
+			if (peekNextChar(currentLexer) == '/') {
+				return createToken(TK_FLOORDIV, lexerPeekAsString(currentLexer));
+			}
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_ASSIGNDIV, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_SLASH, lexerPeekAsString(currentLexer));
+		case '=':
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_EQUAL, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_ASSIGN, lexerPeekAsString(currentLexer));
+
+		// Conditional Operators
+		case '!':
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_NOTEQUAL, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_BANG, lexerPeekAsString(currentLexer));
+		case '>':
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_GEQUAL, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_GT, lexerPeekAsString(currentLexer));
+		case '<':
+			if (peekNextChar(currentLexer) == '=') {
+				return createToken(TK_LEQUAL, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_LT, lexerPeekAsString(currentLexer));
+		case '&':
+			if (peekNextChar(currentLexer) == '&') {
+				return createToken(TK_AND, lexerPeekAsString(currentLexer));
+			}
+			return createToken(TK_AMPERSAND, lexerPeekAsString(currentLexer));
+		case '|':
+			if (peekNextChar(currentLexer) == '|') {
+				return createToken(TK_OR, lexerPeekAsString(currentLexer));
+			}
+
+		// Terminator Operator
+		case '\0':
+			return createToken(TK_EOF, "\0");
+
+		default:
+			break;
+	}
+
+	// If lexeme starts with single quotation mark
+	if (currentLexer->ch == '\'') {
+		size_t initialIndex = currentLexer->index;
+
+		readNextChar(currentLexer);
+
+		// If lexeme is an empty char
+		if (currentLexer->ch == '\'') {
+			return createToken(TK_EMPTYCHERR, "");
+		}
+
+		while (currentLexer->ch != '\0' && currentLexer->ch != '\'') {
+			readNextChar(currentLexer);
+		}
+
+		if (currentLexer->ch == '\'') { // If it completes the pair
+
+			currentLexer->index = initialIndex;
+			return createToken(TK_CHARLIT, lexerPeekAsString(currentLexer));
+
+		} else if (currentLexer->ch != '\0') { // If it has more than one char
+
+			currentLexer->index = initialIndex;
+			return createToken(TK_MULTICHERR, lexerPeekAsString(currentLexer));
+
+		}
+
+		// If the pair of quotation marks is not completed
+		currentLexer->index = initialIndex;
+		return createToken(TK_CHOFERR, lexerPeekAsString(currentLexer));
+	}
+
+	// If lexeme starts with double quotation mark
+	if (currentLexer->ch == '"') {
+		size_t initialIndex = currentLexer->index;
+
+		readNextChar(currentLexer);
+
+		while (currentLexer->ch != '\0' && currentLexer->ch != '"') {
+			readNextChar(currentLexer);
+		}
+
+		if (currentLexer->ch == '"') { // If it completes the pair
+			currentLexer->index = initialIndex;
+			return createToken(TK_STRINGLIT, lexerPeekAsString(currentLexer));
+		}
+
+		// If the pair of quotation marks is not completed
+		currentLexer->index = initialIndex;
+		return createToken(TK_STROFERR, lexerPeekAsString(currentLexer));
+	}
+
+	// If lexeme starts with an alphabet or number
+	if (isalnum(currentLexer->ch) ||
+		currentLexer->ch == '_')
+	{
+		// Check if lexeme starts to be an keyword/identifier
+		if (isValidIdentifier(currentLexer->ch)) {
+			char *lexeme = lexerPeekAsString(currentLexer);
+
+			TokenType type = ReservedKeywords(lexeme);
+			return createToken(type, lexeme);
+		}
+
+		// Check if lexeme starts to be a number;
+		if (isValidNumber(currentLexer->ch)) {
+			short dotExists = 0;
+			short isDecimal = 0;
+			char *floatOrDouble = "f";
+
+			char *lexeme = lexerPeekAsString(currentLexer);
+
+			// If there are unnecessary characters in the number literal
+			short invalidChars = 0;
+			for (int i = 0; i < strlen(lexeme); i++)  {
+				if (!isValidNumber(lexeme[i]) && lexeme[i] != '.') {
+					invalidChars++;
+				}
+				if (invalidChars == 3) {
+					return createToken(TK_INVALIDNUM, lexeme);
+				}
+			}
+			if (invalidChars >= 1 && invalidChars <= 2) {
+				if (lexeme[strlen(lexeme) - 1] != 'f') {
+					return createToken(TK_INVALIDNUM, lexeme);
+				}
+				if (invalidChars == 2) {
+					if (lexeme[strlen(lexeme) - 2] != 'l') {
+						return createToken(TK_INVALIDNUM, lexeme);
+					}
+				}
+			}
+
+			// If there is a dot in the number
+			if (strstr(lexeme, ".") != NULL) {
+				dotExists = 1;
+				if (lexeme[strlen(lexeme) - 1] == '.') {
+					return createToken(TK_FLOATERR, lexeme);
+				}
+
+				// If there are more than one dot
+				short dotCount = 0;
+				for (int i = 0; i < strlen(lexeme) - 1; i++) {
+					if (lexeme[i] == '.') {
+						dotCount++;
+						if (dotCount >= 2) {
+							return createToken(TK_FLOATERR, lexeme);
+						}
+					}
+				}
+			}
+
+			// If the data type is explicitly defined (-f & -lf)
+			if (lexeme[strlen(lexeme) - 1] == 'f') {
+				isDecimal = 1;
+				if (lexeme[strlen(lexeme) - 2] == 'l') {
+					floatOrDouble = "lf";
+				}
+			}
+
+			// If number literal has a decimal
+			if (dotExists) {
+				if (strcmp(floatOrDouble, "f") == 0) {
+					return createToken(TK_FLTLIT, lexeme);
+				}
+				if (strcmp(floatOrDouble, "lf") == 0) {
+					return createToken(TK_DOUBLELIT, lexeme);
+				}
+			} else { // If number literal does not have a decimal
+				if (isDecimal) {
+					if (strcmp(floatOrDouble, "f") == 0) {
+						return createToken(TK_FLTLIT, lexeme);
+					}
+					if (strcmp(floatOrDouble, "lf") == 0) {
+						return createToken(TK_DOUBLELIT, lexeme);
+					}
+				}
+				return createToken(TK_INTLIT, lexeme);
+			}
+		}
+	}
+
+	return createToken(TK_ILLEGALCHR, lexerPeekAsString(currentLexer));
 }
