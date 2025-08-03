@@ -22,9 +22,7 @@ int main(int argc, char *argv[]) {
 
 	Lexer *lexer = initializeLexer(file_contents);
 	ASTList list = parse_program(lexer);
-
 	printASTList(&list);
-
 
 
 

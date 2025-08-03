@@ -32,12 +32,19 @@ typedef struct ASTNode {
 			struct ASTNode* value;
 		} declaration;
 
-
 		struct {
 			TokenType op;
 			struct ASTNode* left;
 			struct ASTNode* right;
 		} binary;
+
+		struct {
+			TokenType tokenType;
+			char* name;
+			int paramCount;
+			struct ASTNode** parameters;
+			struct ASTNode* definition;
+		} function;
 	};
 } ASTNode;
 
